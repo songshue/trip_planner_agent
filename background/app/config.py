@@ -1,0 +1,88 @@
+import os
+from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+
+# 加载环境变量
+load_dotenv()
+
+class Settings(BaseSettings):
+    
+    # 应用基本配置
+    app_name: str = "智能旅游规划助手"
+    version: str = "1.0.0"
+    debug: bool = False
+
+    # 服务器配置
+    host: str = "0.0.0.0"
+    port: int = 8000
+    
+    # CORS配置
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://localhost:3000"
+    ]
+
+    # 高德地图API配置
+    amap_api_key: str = os.getenv("AMAP_API_KEY")
+
+    # Unsplash API Credentials
+    unplash_access_key: str = os.getenv("UNSPLASH_ACCESS_KEY")
+    unplash_secret_key: str = os.getenv("UNSPLASH_SECRET_KEY")
+
+    # LLM配置
+    llm_model_id: str = os.getenv("LLM_MODEL_ID")
+    llm_api_key: str = os.getenv("LLM_API_KEY")
+    llm_base_url: str = os.getenv("LLM_BASE_URL")
+    llm_timeout: int = int(os.getenv("LLM_TIMEOUT", 60))
+    
+    # 日志级别
+    log_level: str = os.getenv("LOG_LEVEL", "INFO")
+
+
+# 实例化配置
+settings = Settings()
+
+def get_settings() -> Settings:
+    """获取配置实例"""
+    return settings
+
+
+def validate_config():
+    """验证配置是否完整"""
+    errors = []
+    warnings = []
+
+    if not settings.amap_api_key:
+        errors.append("AMAP_API_KEY未配置")
+
+    # HelloAgentsLLM会自动从LLM_API_KEY读取,不强制要求OPENAI_API_KEY
+    llm_api_key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY")
+    if not llm_api_key:
+        warnings.append("LLM_API_KEY或OPENAI_API_KEY未配置,LLM功能可能无法使用")
+
+    if errors:
+        error_msg = "配置错误:\n" + "\n".join(f"  - {e}" for e in errors)
+        raise ValueError(error_msg)
+
+    if warnings:
+        print("\n⚠️  配置警告:")
+        for w in warnings:
+            print(f"  - {w}")
+
+    return True
+
+def print_config():
+    """打印当前配置(隐藏敏感信息)"""
+    print(f"应用名称: {settings.app_name}")
+    print(f"版本: {settings.version}")
+    print(f"服务器: {settings.host}:{settings.port}")
+    print(f"高德地图API Key: {'已配置' if settings.amap_api_key else '未配置'}")
+    print(f"LLM API Key: {'已配置' if settings.llm_api_key else '未配置'}")
+    print(f"LLM Base URL: {settings.llm_base_url}")
+    print(f"LLM Model: {settings.llm_model_id}")
+    print(f"日志级别: {settings.log_level}")
+
+if __name__ == "__main__":
+    validate_config(settings)
+    print_config(settings)
+    
